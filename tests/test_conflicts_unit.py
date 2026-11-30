@@ -145,6 +145,7 @@ def test_larger_cohort_displaces_the_fewest_bookings():
     result = run(LargerCohortOverride(), incoming(20), existing)
     assert result.accepted
     assert result.displace_ids == (2,)
+    assert result.override_used is True
 
 
 def test_larger_cohort_protects_the_earlier_booking_among_equal_sizes():
@@ -154,6 +155,7 @@ def test_larger_cohort_protects_the_earlier_booking_among_equal_sizes():
     result = run(LargerCohortOverride(), incoming(12), existing)
     assert result.accepted
     assert result.displace_ids == (2,)
+    assert result.override_used is True
 
 
 def test_larger_cohort_never_displaces_an_equal_or_larger_booking():
@@ -172,11 +174,21 @@ def test_larger_cohort_rejects_when_displacing_smaller_bookings_is_not_enough():
     assert result.displace_ids == ()
 
 
-def test_policy_driven_win_is_not_recorded_as_a_coordinator_override():
-    result = run(LargerCohortOverride(), incoming(25), [booking(1, 20, "t1")])
-    assert result.accepted
+def test_larger_cohort_rejects_without_coordinator_override():
+    existing = [booking(1, 20, "t1")]
+    result = run(LargerCohortOverride(), incoming(25), existing, override=False)
+    assert result.decision == "reject"
+    assert result.conflict
     assert result.override_used is False
+    assert result.displace_ids == ()
+
+
+def test_larger_cohort_requires_coordinator_override_to_displace():
+    result = run(LargerCohortOverride(), incoming(25), [booking(1, 20, "t1")], override=True)
+    assert result.accepted
+    assert result.override_used is True
     assert result.rule == "larger_cohort"
+    assert result.displace_ids == (1,)
 
 
 # ---- the feature: the rule is configurable --------------------------------
@@ -185,10 +197,11 @@ def test_policy_driven_win_is_not_recorded_as_a_coordinator_override():
 def test_same_two_requests_give_different_outcomes_under_different_rules():
     existing = [booking(1, 20, "t1")]
     new = incoming(25)
-    earlier = run(EarlierRequestWins(), new, existing)
-    larger = run(LargerCohortOverride(), new, existing)
-    assert earlier.decision == "reject"
-    assert larger.decision == "accept"
+    earlier = run(EarlierRequestWins(), new, existing, override=True)
+    larger = run(LargerCohortOverride(), new, existing, override=True)
+    assert earlier.accepted and earlier.override_used is True
+    assert larger.accepted and larger.override_used is True
+    assert earlier.displace_ids == (1,)
     assert larger.displace_ids == (1,)
 
 
