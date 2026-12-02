@@ -142,7 +142,7 @@ def test_cancelled_booking_never_blocks_the_slot():
 def test_larger_cohort_displaces_the_fewest_bookings():
     # 10 + 15 = 25 booked. A request for 20 needs 15 places: displacing the 15 is enough.
     existing = [booking(1, 10, "t1"), booking(2, 15, "t2")]
-    result = run(LargerCohortOverride(), incoming(20), existing)
+    result = run(LargerCohortOverride(), incoming(20), existing, override=True)
     assert result.accepted
     assert result.displace_ids == (2,)
     assert result.override_used is True
@@ -152,7 +152,7 @@ def test_larger_cohort_protects_the_earlier_booking_among_equal_sizes():
     # 10 + 10 + 8 = 28 booked. A request for 12 needs 10 places.
     # Two bookings of 10 tie: the later one (id 2) is displaced, the earlier is kept.
     existing = [booking(1, 10, "t1"), booking(2, 10, "t2"), booking(3, 8, "t3")]
-    result = run(LargerCohortOverride(), incoming(12), existing)
+    result = run(LargerCohortOverride(), incoming(12), existing, override=True)
     assert result.accepted
     assert result.displace_ids == (2,)
     assert result.override_used is True
