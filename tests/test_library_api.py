@@ -232,3 +232,22 @@ def test_room_management_is_admin_only():
     r = client.post("/api/rooms", json={"name": "Studio", "capacity": 8}, headers=as_user(ADMIN))
     assert r.status_code == 200
     assert any(room["name"] == "Studio" for room in client.get("/api/rooms").json()["rooms"])
+
+def test_admin_switches_to_the_strict_rule_and_an_override_is_refused():
+    rejected = request_booking(BOB, headcount=25).json()["booking_id"]
+
+    switched = client.put(
+        "/api/conflict-policy", json={"policy": "strict_earlier_wins"}, headers=as_user(ADMIN)
+    )
+    assert switched.status_code == 200
+    assert switched.json()["active"] == "strict_earlier_wins"
+
+    r = client.post(f"/api/bookings/{rejected}/override-accept", headers=as_user(COORD))
+    assert r.status_code == 400  # refused under the strict rule
+    assert booking_status(1) == "accepted"  # nobody was displaced
+    assert booking_status(rejected) == "rejected"
+
+    client.put("/api/conflict-policy", json={"policy": "earlier_wins"}, headers=as_user(ADMIN))
+    r = client.post(f"/api/bookings/{rejected}/override-accept", headers=as_user(COORD))
+    assert r.status_code == 200  # the same override works under the default rule
+    assert booking_status(1) == "rejected"
