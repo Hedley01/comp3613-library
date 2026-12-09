@@ -13,6 +13,7 @@ from app.services.conflicts import (
     LargerCohortOverride,
     Resolution,
     STRATEGIES,
+    StrictEarlierWins,
     decide,
     resolve_slot_request,
     room_capacity,
@@ -197,17 +198,31 @@ def test_larger_cohort_requires_coordinator_override_to_displace():
 def test_same_two_requests_give_different_outcomes_under_different_rules():
     existing = [booking(1, 20, "t1")]
     new = incoming(25)
-    earlier = run(EarlierRequestWins(), new, existing, override=True)
-    larger = run(LargerCohortOverride(), new, existing, override=True)
-    assert earlier.accepted and earlier.override_used is True
-    assert larger.accepted and larger.override_used is True
-    assert earlier.displace_ids == (1,)
-    assert larger.displace_ids == (1,)
+    default_rule = run(EarlierRequestWins(), new, existing, override=True)
+    strict_rule = run(StrictEarlierWins(), new, existing, override=True)
+    assert default_rule.accepted and default_rule.displace_ids == (1,)
+    assert strict_rule.decision == "reject" and strict_rule.displace_ids == ()
+
+
+# ---- StrictEarlierWins ----------------------------------------------------
+
+
+def test_strict_earlier_wins_refuses_even_an_explicit_override():
+    result = run(StrictEarlierWins(), incoming(25), [booking(1, 20, "t1")], override=True)
+    assert result.decision == "reject"
+    assert result.displace_ids == ()
+    assert result.override_used is False
+    assert "override refused" in result.reason
+
+
+def test_strict_earlier_wins_still_accepts_requests_that_fit():
+    result = run(StrictEarlierWins(), incoming(10), [booking(1, 20, "t1")])
+    assert result.accepted and not result.conflict
 
 
 def test_confirmed_places_never_exceed_capacity_under_any_rule():
     existing = [booking(1, 10, "t1"), booking(2, 15, "t2")]
-    for strategy in (EarlierRequestWins(), LargerCohortOverride()):
+    for strategy in (EarlierRequestWins(), LargerCohortOverride(), StrictEarlierWins()):
         for override in (False, True):
             for size in (5, 10, 15, 20, 25, 30):
                 result = run(strategy, incoming(size), existing, override=override)
