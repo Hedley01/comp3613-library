@@ -224,10 +224,35 @@ class EarlierRequestWins(ConflictResolutionStrategy):
             conflict=True,
         )
 
+class StrictEarlierWins(ConflictResolutionStrategy):
+    """Busy-period rule: earlier bookings always keep their places.
 
+    Unlike ``EarlierRequestWins`` it refuses coordinator overrides too, so no
+    booking can be displaced while this rule is active.
+    """
+
+    name = "strict_earlier_wins"
+
+    def resolve(
+        self,
+        incoming: dict[str, Any],
+        existing: list[dict[str, Any]],
+        room: dict[str, Any] | None,
+        override_requested: bool = False,
+    ) -> Resolution:
+        guard = CapacityGuard()
+        reason = (
+            f"slot is full: {guard.occupied(existing)} of {guard.capacity(room)} "
+            "places are already booked by earlier requests"
+        )
+        if override_requested:
+            reason = "override refused: the strict earlier-wins rule is active. " + reason
+        return Resolution("reject", self.name, reason, conflict=True)
+        
 STRATEGIES: dict[str, type[ConflictResolutionStrategy]] = {
     EarlierRequestWins.name: EarlierRequestWins,
     LargerCohortOverride.name: LargerCohortOverride,
+    StrictEarlierWins.name: StrictEarlierWins,
 }
 
 
