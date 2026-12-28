@@ -1,4 +1,4 @@
-"""A small browser interface for the library booking API, served at /app.
+"""A small browser interface for the library booking API, served at /workshops.
 
 It only calls the JSON API that already exists (/api/...), so it adds no new
 business rules. The page is one self-contained document: no templates, no
@@ -618,7 +618,7 @@ PAGE = r"""<!doctype html>
 """
 
 
-@router.get("/app", response_class=HTMLResponse)
+@router.get("/workshops", response_class=HTMLResponse)
 def app_page() -> str:
     """The booking interface."""
     return PAGE
