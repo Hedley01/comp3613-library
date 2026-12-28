@@ -24,6 +24,10 @@ from . import (
     logout,
     server_config,
     library,
+    ui,
 )
+
+api_router.include_router(library.router)
+router.include_router(ui.router)
 
 api_router.include_router(library.router)
