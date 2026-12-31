@@ -14,6 +14,12 @@ static_files = StaticFiles(directory="app/static")
 router = APIRouter(tags=["Jinja Based Endpoints"], include_in_schema=get_settings().env.lower() in ["dev","development"])
 api_router = APIRouter(tags=["API Endpoints"], prefix="/api")
 
+# The booking interface is registered first, so "/" shows it instead of the
+# starter's own home route.
+from . import ui
+
+router.include_router(ui.router)
+
 from . import (
     index,
     login,
@@ -24,10 +30,6 @@ from . import (
     logout,
     server_config,
     library,
-    ui,
 )
-
-api_router.include_router(library.router)
-router.include_router(ui.router)
 
 api_router.include_router(library.router)
