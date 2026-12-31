@@ -618,6 +618,7 @@ PAGE = r"""<!doctype html>
 """
 
 
+@router.get("/", response_class=HTMLResponse)
 @router.get("/workshops", response_class=HTMLResponse)
 def app_page() -> str:
     """The booking interface."""
